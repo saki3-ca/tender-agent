@@ -3723,5 +3723,120 @@
     "last_verified": "2026-11-23",
     "last_checked": null,
     "notes": "English daily; added 2026-11-23"
+  },
+  {
+    "organization_id": "reg_dse",
+    "canonical_name": "Dhaka Stock Exchange PLC (DSE)",
+    "aliases": [
+      "DSE",
+      "Dhaka Stock Exchange"
+    ],
+    "organization_type": "REGULATOR",
+    "sector": "regulators",
+    "official_domain": "dse.com.bd",
+    "procurement_url": "https://www.dse.com.bd/rfp",
+    "tender_url": "https://www.dse.com.bd/rfp",
+    "notice_url": "https://www.dse.com.bd/rfp",
+    "is_ifrs9_target": false,
+    "source_status": "OK",
+    "last_verified": "2026-12-14",
+    "last_checked": null,
+    "notes": "Added 2026-12-14"
+  },
+  {
+    "organization_id": "reg_btrc",
+    "canonical_name": "Bangladesh Telecommunication Regulatory Commission (BTRC)",
+    "aliases": [
+      "BTRC",
+      "Bangladesh Telecommunication Regulatory Commission"
+    ],
+    "organization_type": "REGULATOR",
+    "sector": "ngos",
+    "official_domain": "btrc.gov.bd",
+    "procurement_url": "https://btrc.gov.bd/pages/tenders",
+    "tender_url": "https://btrc.gov.bd/pages/tenders",
+    "notice_url": "https://btrc.gov.bd/pages/tenders",
+    "is_ifrs9_target": false,
+    "source_status": "OK",
+    "last_verified": "2026-12-14",
+    "last_checked": null,
+    "notes": "Added 2026-12-14"
+  },
+  {
+    "organization_id": "gov_sdf",
+    "canonical_name": "Social Development Foundation (SDF)",
+    "aliases": [
+      "Social Development Foundation",
+      "সোশ্যাল ডেভেলপমেন্ট ফাউন্ডেশন"
+    ],
+    "organization_type": "DEVELOPMENT_PARTNER",
+    "sector": "ngos",
+    "official_domain": "sdf.org.bd",
+    "procurement_url": "https://www.sdf.org.bd/notices",
+    "tender_url": "https://www.sdf.org.bd/notices",
+    "notice_url": "https://www.sdf.org.bd/notices",
+    "is_ifrs9_target": false,
+    "source_status": "OK",
+    "last_verified": "2026-12-14",
+    "last_checked": null,
+    "notes": "Added 2026-12-14"
+  },
+  {
+    "organization_id": "nbfi_bhbfc",
+    "canonical_name": "Bangladesh House Building Finance Corporation (BHBFC)",
+    "aliases": [
+      "BHBFC",
+      "House Building Finance Corporation"
+    ],
+    "organization_type": "NBFI",
+    "sector": "nbfis",
+    "official_domain": "bhbfc.gov.bd",
+    "procurement_url": "https://bhbfc.gov.bd/pages/tenders",
+    "tender_url": "https://bhbfc.gov.bd/pages/tenders",
+    "notice_url": "https://bhbfc.gov.bd/pages/tenders",
+    "is_ifrs9_target": false,
+    "source_status": "OK",
+    "last_verified": "2026-12-14",
+    "last_checked": null,
+    "notes": "Added 2026-12-14"
+  },
+  {
+    "organization_id": "gov_smef",
+    "canonical_name": "SME Foundation",
+    "aliases": [
+      "SME Foundation",
+      "SMEF"
+    ],
+    "organization_type": "DEVELOPMENT_PARTNER",
+    "sector": "ngos",
+    "official_domain": "smef.gov.bd",
+    "procurement_url": "https://smef.gov.bd/pages/notices",
+    "tender_url": "https://smef.gov.bd/pages/notices",
+    "notice_url": "https://smef.gov.bd/pages/notices",
+    "is_ifrs9_target": false,
+    "source_status": "OK",
+    "last_verified": "2026-12-14",
+    "last_checked": null,
+    "notes": "Added 2026-12-14"
+  },
+  {
+    "organization_id": "it_bsccl",
+    "canonical_name": "Bangladesh Submarine Cables PLC (BSCPLC)",
+    "aliases": [
+      "BSCCL",
+      "BSCPLC",
+      "Bangladesh Submarine Cable"
+    ],
+    "organization_type": "IT_GOVERNMENT",
+    "sector": "it",
+    "official_domain": "bsccl.com",
+    "procurement_url": "https://www.bsccl.com/tender",
+    "tender_url": "https://www.bsccl.com/tender",
+    "notice_url": "https://www.bsccl.com/tender",
+    "is_ifrs9_target": false,
+    "source_status": "OK",
+    "last_verified": "2026-12-14",
+    "last_checked": null,
+    "notes": "Added 2026-12-14"
   }
 ]

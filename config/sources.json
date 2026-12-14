@@ -2692,5 +2692,76 @@
     "enabled": true,
     "verified": "2026-11-23",
     "note": "Public notice page; the site's TLS certificate chain is incomplete, so certificate verification is off for this source (read-only)."
+  },
+  {
+    "id": "src_reg_dse_tenders",
+    "url": "https://www.dse.com.bd/rfp",
+    "organization_id": "reg_dse",
+    "tier": 2,
+    "requires_js": false,
+    "verify_ssl": true,
+    "rate_limit_seconds": 3,
+    "enabled": true,
+    "verified": "2026-12-14"
+  },
+  {
+    "id": "src_reg_btrc_tenders",
+    "url": "https://btrc.gov.bd/pages/tenders",
+    "organization_id": "reg_btrc",
+    "tier": 2,
+    "requires_js": false,
+    "verify_ssl": false,
+    "note": "Public notice page; the site's TLS certificate chain does not verify, so certificate verification is off for this source (read-only).",
+    "rate_limit_seconds": 3,
+    "enabled": true,
+    "verified": "2026-12-14"
+  },
+  {
+    "id": "src_gov_sdf_tenders",
+    "url": "https://www.sdf.org.bd/notices",
+    "organization_id": "gov_sdf",
+    "tier": 2,
+    "requires_js": false,
+    "verify_ssl": true,
+    "rate_limit_seconds": 3,
+    "enabled": true,
+    "verified": "2026-12-14"
+  },
+  {
+    "id": "src_nbfi_bhbfc_tenders",
+    "url": "https://bhbfc.gov.bd/pages/tenders",
+    "organization_id": "nbfi_bhbfc",
+    "tier": 2,
+    "requires_js": false,
+    "verify_ssl": false,
+    "note": "Public notice page; the site's TLS certificate chain does not verify, so certificate verification is off for this source (read-only).",
+    "rate_limit_seconds": 3,
+    "enabled": true,
+    "verified": "2026-12-14"
+  },
+  {
+    "id": "src_gov_smef_tenders",
+    "url": "https://smef.gov.bd/pages/notices",
+    "organization_id": "gov_smef",
+    "tier": 2,
+    "requires_js": false,
+    "verify_ssl": false,
+    "note": "Public notice page; the site's TLS certificate chain does not verify, so certificate verification is off for this source (read-only).",
+    "rate_limit_seconds": 3,
+    "enabled": true,
+    "verified": "2026-12-14"
+  },
+  {
+    "id": "src_it_bsccl_tenders",
+    "url": "https://www.bsccl.com/tender",
+    "organization_id": "it_bsccl",
+    "tier": 2,
+    "requires_js": false,
+    "verify_ssl": false,
+    "note": "Public notice page; the site's TLS certificate chain does not verify, so certificate verification is off for this source (read-only).",
+    "rate_limit_seconds": 3,
+    "enabled": true,
+    "verified": "2026-12-14",
+    "it_source": true
   }
 ]
