@@ -33,6 +33,13 @@ _UNUSABLE: set = set()
 _TIMEOUTS: Dict[Any, int] = {}
 PAGE_SECONDS = 180       # Gemini time per page before falling back to the OCR text
 REQUEST_SECONDS = 90.0   # one Gemini request
+# time.monotonic() after which Gemini is not asked any more and pages are read by OCR only (None = no limit).
+_STOP_AT: Optional[float] = None
+
+
+def set_stop_time(ts: Optional[float]) -> None:
+    global _STOP_AT
+    _STOP_AT = ts
 
 PROMPT = """You are an expert procurement and tender analyst in Bangladesh.
 Carefully examine the entire newspaper page image.
@@ -65,8 +72,14 @@ class GeminiEpaperParser:
         self.pages_ocr_skipped = 0     # OCR found no tender word: Gemini not asked (saves the free quota)
         self.pages_ocr_only = 0        # Gemini failed: the OCR text was used instead
         self.last_error: Optional[str] = None
+        self.found: List[Dict[str, Any]] = []   # every item returned so far: kept if the edition is cut off
 
     async def extract_tenders_from_image(self, image_bytes: bytes, mime_type: str = "image/jpeg") -> List[Dict[str, Any]]:
+        items = await self._read_image(image_bytes, mime_type)
+        self.found.extend(items)      # the same dicts the crawler labels with page number and links
+        return items
+
+    async def _read_image(self, image_bytes: bytes, mime_type: str) -> List[Dict[str, Any]]:
         """
         Tenders on one page/article image; failures are counted (pages_failed / last_error), not raised.
         Free OCR reads the image first (app/parsers/epaper_ocr.py): no tender word -> Gemini is not asked;
@@ -120,6 +133,8 @@ class GeminiEpaperParser:
         # One page gets at most PAGE_SECONDS of Gemini time; after that the OCR text is used. Without this cap a slow
         # Gemini (timeouts on every model and key, 3 rounds) took 30+ minutes per page and the run was killed.
         page_deadline = time.monotonic() + PAGE_SECONDS
+        if _STOP_AT is not None:
+            page_deadline = min(page_deadline, _STOP_AT)
         async with httpx.AsyncClient(timeout=REQUEST_SECONDS) as client:
             for attempt in range(3):
                 for key_idx, key in enumerate(self.api_keys):
@@ -128,7 +143,7 @@ class GeminiEpaperParser:
                             continue
                         left = page_deadline - time.monotonic()
                         if left < 15:
-                            self.last_error = f"Gemini too slow: page gave up after {PAGE_SECONDS}s"
+                            self.last_error = f"Gemini time used up (page limit {PAGE_SECONDS}s or run limit)"
                             return None
                         url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
                         try:

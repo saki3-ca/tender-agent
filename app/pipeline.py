@@ -41,6 +41,7 @@ from app.crawler.epaper.generic import GenericEpaperCrawler
 from app.crawler.epaper.jugantor import JugantorEpaperCrawler
 from app.crawler.epaper.prothomalo import ProthomAloEpaperCrawler
 from app.crawler.epaper.protidinerbangladesh import ProtidinerBangladeshEpaperCrawler
+from app.parsers import epaper_gemini
 from app.db.supabase import Store
 
 from app.parsers.date_cleaner import DHAKA_TZ, deadline_datetime, extract_dates, find_dates, parse_first_date
@@ -247,7 +248,13 @@ class Monitor:
             sources = [s for s in sources if s.get("type", "").startswith("epaper_") == epaper]
         self.stats["sources_total"] = len(sources)
         states = self.store.source_states()
-        sem = asyncio.Semaphore(self.concurrency)
+        # Newspapers all start together: they are slow, and behind the usual limit the last ones never got a turn
+        # (Gemini and OCR have their own limits). Gemini gets the first half of the run; after that pages are read by
+        # OCR alone, so every paper is finished within the budget.
+        papers_only = bool(sources) and all(s.get("type", "").startswith("epaper_") for s in sources)
+        sem = asyncio.Semaphore(len(sources) if papers_only else self.concurrency)
+        epaper_gemini.set_stop_time(time.monotonic() + max(0.0, self.deadline_ts - time.monotonic()) * 0.5)
+        self.partial_sources: set = set()
 
         async def guarded(source):
             async with sem:
@@ -514,7 +521,9 @@ class Monitor:
                 tender["_old_dates"] = old_dates
             if tender:
                 tenders.append(tender)
-        return tenders, self._state_row(source, state, status_code, None, len(listings))
+        # A newspaper cut off by the time budget keeps what was found, but is not "ok": the next run reads it again.
+        cut = "PARTIAL_TIME_BUDGET" if source["id"] in self.partial_sources else None
+        return tenders, self._state_row(source, state, status_code, cut, len(listings))
 
     async def _page_listings(self, source: Dict[str, Any]):
         """Listings from an organization's own tender page; all belong to that organization."""
@@ -650,11 +659,21 @@ class Monitor:
         """Crawls today's digital e-paper edition and extracts tenders via Gemini Vision."""
         if not config.gemini_api_keys:
             return 0, "GEMINI_API_KEY not set", []
-        status, error, items = await crawler.crawl_edition(target_date=self.today)
+        parser = crawler.parser
+        try:
+            status, error, items = await asyncio.wait_for(
+                crawler.crawl_edition(target_date=self.today),
+                timeout=max(30.0, self.deadline_ts - time.monotonic() - 45))
+        except asyncio.TimeoutError:
+            # Keep the notices from the pages already read instead of losing the whole edition.
+            status, error, items = 200, None, [i for i in parser.found if "_page_no" in i]
+            if not items:
+                return status, "TIMEOUT_RUN_BUDGET", []
+            self.partial_sources.add(source["id"])
+            logger.warning(f"{source['id']}: run time budget reached, keeping {len(items)} notices found so far")
         if error:
             return status, error, []
         # An error (not "no listings") lets the next run retry despite min_interval_hours.
-        parser = crawler.parser
         self.epaper_pages[source["id"]] = {"read": parser.pages_read, "ocr_only": parser.pages_ocr_only,
                                            "failed": parser.pages_failed}
         if parser.pages_read == 0:
