@@ -69,8 +69,15 @@ TITLE_PATTERNS = [
     re.compile(r"^\s*((?:invitation for|request for|tender (?:notice )?for|procurement of|supply of|selection of|"
                r"hiring of|appointment of|expression of interest for|terms of reference for).{10,200})$", re.I | re.M),
 ]
+# A heading with the subject on the next lines: "REQUEST FOR PROPOSAL (RFP)\nProcurement, Implementation, ...",
+# "Invitation for Tender\nfor Vulnerability Assessment & Penetration Testing"
+TITLE_PATTERNS.insert(-1, re.compile(
+    r"^.{0,20}(?:invitation for (?:re-?)?tenders?|request for proposals?(?:[ \t]*\(RFP\))?)[ \t]*\n+\s*(?:for\s+)?"
+    r"((?:(?!sealed|rfp |tender ref|ref|issue|date|the |[A-Z]\.|\d).{4,120}(?:\n|\Z)){1,3})", re.I | re.M))
 DOC_TEXT_KEEP = 6000         # characters of document text stored for re-classification
 STORE_EXPIRED_DAYS = 30      # expired tenders older than this are not stored
+STALE_TEXT_DATE_DAYS = 45    # an older "publication date" found only inside a document is a date it cites, not its own
+WEAK_TITLE_TEXT = 1500       # characters of the notice classified with a title such as "Click to download"
 
 
 DAY_START_HOUR, NIGHT_START_HOUR = 9, 19   # Dhaka: 09:00-19:00 every 30 min (GitHub) / 10 min (office PC), else hourly
@@ -223,8 +230,9 @@ class Monitor:
 
     # ------------------------------------------------------------------- run
     async def run(self, source_ids: Optional[List[str]] = None, sector: Optional[str] = None,
-                  epaper: Optional[bool] = None) -> Dict[str, Any]:
-        """epaper=True: only newspaper e-paper sources; False: all others; None: both."""
+                  epaper: Optional[bool] = None, group: Optional[Tuple[int, int]] = None) -> Dict[str, Any]:
+        """epaper=True: only newspaper e-paper sources; False: all others; None: both.
+        group=(k, n): only the k-th of n equal shares of the sources (parallel newspaper jobs)."""
         started = time.monotonic()
         run_id = self.store.run_started(self.run_type)
         sources = [s for s in merge_admin_sources(config.sources, self.store.admin_sources())
@@ -246,6 +254,8 @@ class Monitor:
             sources = [s for s in sources if source_org(s)["sector"] == sector]
         if epaper is not None:
             sources = [s for s in sources if s.get("type", "").startswith("epaper_") == epaper]
+        if group:
+            sources = sorted(sources, key=lambda s: s["id"])[group[0] - 1::group[1]]
         self.stats["sources_total"] = len(sources)
         states = self.store.source_states()
         # Newspapers all start together: they are slow, and behind the usual limit the last ones never got a turn
@@ -322,10 +332,11 @@ class Monitor:
                 self.stats["active_priority"] += 1
                 if t["is_ifrs9"]:
                     self.stats["active_ifrs9"] += 1
-                if t["id"] in new_ids and not t["is_baseline"]:
-                    if await self.alerter.send_new_priority(t):
-                        self.stats["alerts_sent"] += 1
-                    self.emailer.add(t)
+            # IT Priority (VAPT, ERP, HRIS, IT audit ... for ACNABIN or an MoU partner) alerts like Priority does
+            if (t["is_priority"] or t["_it_alert"]) and t["id"] in new_ids and not t["is_baseline"]:
+                if await self.alerter.send_new_priority(t):
+                    self.stats["alerts_sent"] += 1
+                self.emailer.add(t)
         self.stats["emails_sent"] = await self.emailer.flush()
         if os.getenv("GITHUB_ACTIONS") == "true":
             await self.check_office_pc()
@@ -516,7 +527,8 @@ class Monitor:
 
             old_dates = self._only_old_dates(listing)
             tender = self._build(source, org, listing, tid, status, detail_text, doc_text, document_checked,
-                                 baseline or old_dates)
+                                 (baseline and not self._evidently_new(source, state, listing, detail_text, doc_text))
+                                 or old_dates)
             if tender:
                 tender["_old_dates"] = old_dates
             if tender:
@@ -668,7 +680,7 @@ class Monitor:
             # Keep the notices from the pages already read instead of losing the whole edition.
             status, error, items = 200, None, [i for i in parser.found if "_page_no" in i]
             if not items:
-                return status, "TIMEOUT_RUN_BUDGET", []
+                return status, f"TIMEOUT_RUN_BUDGET: {parser.pages_read} pages read, no tender in them", []
             self.partial_sources.add(source["id"])
             logger.warning(f"{source['id']}: run time budget reached, keeping {len(items)} notices found so far")
         if error:
@@ -741,6 +753,21 @@ class Monitor:
         cutoff = self.today - timedelta(days=config.recent_publication_days)
         return bool(dates) and all(d < cutoff for d in dates)
 
+    def _evidently_new(self, source: Dict[str, Any], state: Optional[Dict[str, Any]], listing: Listing,
+                       detail_text: str, doc_text: str) -> bool:
+        """The notice itself shows that it is new, although the last read of this source failed or was empty.
+        Without this, everything found after a failed read was "baseline" and never alerted: BTCL's VAT & Tax EOI
+        (Jugantor, 15 Dec 2026) was stored silently, as was every newspaper notice after a bad day."""
+        if source.get("type", "").startswith("epaper_"):
+            return True                                   # only today's edition is read
+        info = extract_dates("\n".join(t for t in (detail_text, doc_text) if t), self.today)
+        published = listing.published or info.published
+        if published:
+            return published >= self.today - timedelta(days=config.recent_publication_days)
+        deadline = listing.deadline or info.deadline
+        return bool(state and state.get("first_ok") and state.get("url") == source["url"]
+                    and deadline and deadline >= self.now)
+
     def _worth_enriching(self, listing: Listing) -> bool:
         """Only potentially active notices are worth downloading."""
         if listing.deadline is not None:
@@ -777,12 +804,17 @@ class Monitor:
     def _build(self, source, org, listing: Listing, tid: str, status: str, detail_text: str,
                doc_text: str, document_checked: bool, baseline: bool) -> Optional[Dict[str, Any]]:
         extra_text = "\n".join(t for t in (detail_text, doc_text) if t)
+        weak_title_text = ""
         if extra_text:
             info = extract_dates(extra_text, self.today)
             if listing.deadline is None and info.deadline:
                 listing.deadline, listing.deadline_has_time = info.deadline, info.deadline_has_time
-            if listing.published is None and info.published:
+            # Premier Bank's IFRS 9 RFP (14 Dec 2026) cites a circular "dated 23 January 2025": taken as the
+            # publication date, it made the tender look expired and no alert was sent.
+            if (listing.published is None and info.published
+                    and info.published >= self.today - timedelta(days=STALE_TEXT_DATE_DAYS)):
                 listing.published = info.published
+            weak_title_text = extra_text[:WEAK_TITLE_TEXT] if listing.title_is_weak else ""
             if listing.title_is_weak:
                 better = derive_title(detail_text) or derive_title(doc_text)
                 if better:
@@ -797,13 +829,13 @@ class Monitor:
         description = _excerpt(detail_text, listing.title) or _excerpt(doc_text, listing.title)
         rel = self.classifier.classify(
             listing.title,
-            description="\n".join([listing.row_text, detail_text[:3000]]),
+            description="\n".join([listing.row_text, detail_text[:3000], weak_title_text]),
             document_text=doc_text,
         )
         # IT subject and IT Priority are read from the title and listing line only: notice pages are full
         # of submission boilerplate ("apply through the tender web portal", "visit our website").
         it = self.it_classifier.classify(
-            listing.title, listing.row_text, it_source=bool(source.get("it_source")) or org["sector"] == "IT")
+            listing.title, f"{listing.row_text}\n{weak_title_text}", it_source=bool(source.get("it_source")) or org["sector"] == "IT")
         now_utc = datetime.now(timezone.utc)
         tender = {
             "id": tid,
@@ -839,6 +871,8 @@ class Monitor:
             "first_seen": now_utc,
             "last_seen": now_utc,
             "members_only": bool(source.get("members_only")),
+            # An IT alert needs the title itself to be about IT work: notice texts mention systems and consultants a lot
+            "_it_alert": it.is_priority and self.it_classifier.classify(listing.title).is_priority,
             "_aggregator": bool(source.get("notice_pages") or source.get("aggregator")),
         }
         return tender

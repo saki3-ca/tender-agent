@@ -22,6 +22,12 @@ jobs:
   run-epaper:
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    # The papers are shared out over four machines. On one machine about 190 pages plus the Financial Express article
+    # images did not fit in 80 minutes: from 23 Nov 2026 nearly every paper ended in TIMEOUT_RUN_BUDGET.
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [1, 2, 3, 4]
 
     steps:
       - name: Checkout repository
@@ -62,6 +68,9 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_API_KEY_BACKUP: ${{ secrets.GEMINI_API_KEY_BACKUP }}
           EPAPER_PC_BROWSER: "1"
+          # GitHub's machines have 4 cores: one Tesseract thread per page, four pages at a time
+          OMP_THREAD_LIMIT: "1"
+          OCR_CONCURRENCY: "4"
           EPAPER_PROXY_URL: ${{ secrets.EPAPER_PROXY_URL }}
           EPAPER_PROTHOMALO_USER: ${{ secrets.EPAPER_PROTHOMALO_USER }}
           EPAPER_PROTHOMALO_PASSWORD: ${{ secrets.EPAPER_PROTHOMALO_PASSWORD }}
@@ -69,7 +78,7 @@ jobs:
         run: |
           # xvfb gives Chrome a virtual screen, so Jugantor and Pratidin open in a real (headed) browser
           if [ "${{ inputs.browser_papers_only }}" = "true" ]; then
-            xvfb-run -a python run_monitor.py --pc-browser
+            if [ "${{ matrix.group }}" = "1" ]; then xvfb-run -a python run_monitor.py --pc-browser; fi
           else
-            xvfb-run -a python run_monitor.py --epaper
+            xvfb-run -a python run_monitor.py --epaper --paper-group ${{ matrix.group }}/4
           fi

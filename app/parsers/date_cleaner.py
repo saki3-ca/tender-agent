@@ -77,6 +77,11 @@ _IGNORE_LABEL = re.compile(
     r"commencement|completion|delivery|period|year\s+ended|as\s+on|as\s+at|fy\b|financial\s+year",
     re.I)
 
+# "BRPD Circular No. 03 dated 23 January 2025", "Companies Act dated ...": the date of a cited document
+_CITED_DOCUMENT = re.compile(
+    r"(?:\bcirculars?(?: letters?)?|\bBRPD|\bact|\bordinance|\bgazette|\bS\.?R\.?O\.?|\bagreement|\bcontract)\b"
+    r"(?:(?!\n\s*\n)[^;]){0,40}\bdated?\s*[:\-]?\s*$", re.I)
+
 LABEL_WINDOW_CHARS = 90
 
 
@@ -237,6 +242,8 @@ def extract_dates(text: str, today: Optional[date] = None) -> DateInfo:
         role = _label_role(window)
         if role == "deadline":
             deadline_candidates.append(f)
+        elif role == "published" and _CITED_DOCUMENT.search(window):
+            pass
         elif role == "published":
             if info.published is None and f.value <= today + timedelta(days=1):
                 info.published = f.value

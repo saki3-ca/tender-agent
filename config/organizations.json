@@ -3838,5 +3838,64 @@
     "last_verified": "2026-12-14",
     "last_checked": null,
     "notes": "Added 2026-12-14"
+  },
+  {
+    "organization_id": "gov_edcl",
+    "canonical_name": "Essential Drugs Company Limited (EDCL)",
+    "aliases": [
+      "EDCL",
+      "Essential Drugs Company Limited",
+      "Essential Drug"
+    ],
+    "organization_type": "STATE_OWNED_ENTERPRISE",
+    "sector": "ngos",
+    "official_domain": "edcl.gov.bd",
+    "procurement_url": "https://edcl.gov.bd/pages/tenders",
+    "tender_url": "https://edcl.gov.bd/pages/tenders",
+    "notice_url": "https://edcl.gov.bd/pages/tenders",
+    "is_ifrs9_target": false,
+    "source_status": "OK",
+    "last_verified": "2026-12-24",
+    "last_checked": null,
+    "notes": "Added 2026-12-24"
+  },
+  {
+    "organization_id": "gov_dscc",
+    "canonical_name": "Dhaka South City Corporation (DSCC)",
+    "aliases": [
+      "DSCC",
+      "Dhaka South City Corporation"
+    ],
+    "organization_type": "GOVERNMENT_AGENCY",
+    "sector": "ngos",
+    "official_domain": "dscc.gov.bd",
+    "procurement_url": "https://dscc.gov.bd/pages/tenders",
+    "tender_url": "https://dscc.gov.bd/pages/tenders",
+    "notice_url": "https://dscc.gov.bd/pages/tenders",
+    "is_ifrs9_target": false,
+    "source_status": "OK",
+    "last_verified": "2026-12-24",
+    "last_checked": null,
+    "notes": "Added 2026-12-24"
+  },
+  {
+    "organization_id": "gov_nesco",
+    "canonical_name": "Northern Electricity Supply PLC (NESCO)",
+    "aliases": [
+      "NESCO",
+      "Northern Electricity Supply PLC",
+      "Northern Electricity Supply Company Limited"
+    ],
+    "organization_type": "STATE_OWNED_ENTERPRISE",
+    "sector": "ngos",
+    "official_domain": "nesco.gov.bd",
+    "procurement_url": "https://nesco.gov.bd/pages/tenders",
+    "tender_url": "https://nesco.gov.bd/pages/tenders",
+    "notice_url": "https://nesco.gov.bd/pages/tenders",
+    "is_ifrs9_target": false,
+    "source_status": "OK",
+    "last_verified": "2026-12-24",
+    "last_checked": null,
+    "notes": "Added 2026-12-24"
   }
 ]

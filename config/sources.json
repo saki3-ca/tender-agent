@@ -1837,7 +1837,8 @@
     "image_template": "https://epaper.samakal.com/{path}/pages/{id}.jpg",
     "max_pages": 20,
     "verified": "2026-11-22",
-    "note": "Daily e-paper of Daily Samakal. Page images found by page_regex on the home page (app/crawler/epaper/generic.py) and read via Gemini Vision."
+    "note": "Daily e-paper of Daily Samakal. Page images found by page_regex on the home page (app/crawler/epaper/generic.py) and read via Gemini Vision. local_pc (2026-12-24): refuses GitHub's servers (HTTP 403) but loads from a PC in Bangladesh; run_monitor.py --pc-browser reads it.",
+    "local_pc": true
   },
   {
     "id": "src_epaper_observerbd",
@@ -1861,7 +1862,8 @@
     "tile_regex": "(?<![\\d/]){n}/details/{n}_r\\d+_c\\d+\\.jpg",
     "max_pages": 20,
     "verified": "2026-11-22",
-    "note": "Daily e-paper of The Daily Observer. Page images found by page_regex on the home page (app/crawler/epaper/generic.py) and read via Gemini Vision. Pages are split into article images; images under 15 KB (spacers) are skipped."
+    "note": "Daily e-paper of The Daily Observer. Page images found by page_regex on the home page (app/crawler/epaper/generic.py) and read via Gemini Vision. Pages are split into article images; images under 15 KB (spacers) are skipped. local_pc (2026-12-24): refuses GitHub's servers (HTTP 403) but loads from a PC in Bangladesh; run_monitor.py --pc-browser reads it.",
+    "local_pc": true
   },
   {
     "id": "src_epaper_kalerkantho",
@@ -1906,7 +1908,8 @@
     ],
     "max_pages": 20,
     "verified": "2026-11-23",
-    "note": "English daily New Age. Page links on the home page; full page scans at epapercontent.newagebd.net (regular_<n>_medium.jpg, ~1.8 MB)."
+    "note": "English daily New Age. Page links on the home page; full page scans at epapercontent.newagebd.net (regular_<n>_medium.jpg, ~1.8 MB). local_pc (2026-12-24): refuses GitHub's servers (HTTP 403) but loads from a PC in Bangladesh; run_monitor.py --pc-browser reads it.",
+    "local_pc": true
   },
   {
     "id": "src_dp_unicef_bd",
@@ -2462,15 +2465,15 @@
   },
   {
     "id": "src_bank_palli_sanchay",
-    "url": "http://www.pallisanchaybank.gov.bd/",
+    "url": "https://pallisanchaybank.gov.bd/pages/tenders",
     "organization_id": "bank_x_palli_sanchay",
     "tier": 2,
     "requires_js": false,
-    "verify_ssl": true,
+    "verify_ssl": false,
     "rate_limit_seconds": 3,
-    "enabled": false,
-    "verified": "2026-11-22",
-    "note": "Disabled 2026-11-22: site unreachable. Government tenders also appear on the BPPA lists."
+    "enabled": true,
+    "verified": "2026-12-24",
+    "note": "Public notice page; the site's TLS certificate chain does not verify, so certificate verification is off for this source (read-only). Re-enabled 2026-12-24 with the new page address."
   },
   {
     "id": "src_bppa_adv_services",
@@ -2763,5 +2766,41 @@
     "enabled": true,
     "verified": "2026-12-14",
     "it_source": true
+  },
+  {
+    "id": "src_gov_edcl_tenders",
+    "url": "https://edcl.gov.bd/pages/tenders",
+    "organization_id": "gov_edcl",
+    "tier": 2,
+    "requires_js": false,
+    "verify_ssl": false,
+    "note": "Public notice page; the site's TLS certificate chain does not verify, so certificate verification is off for this source (read-only).",
+    "rate_limit_seconds": 3,
+    "enabled": true,
+    "verified": "2026-12-24"
+  },
+  {
+    "id": "src_gov_dscc_tenders",
+    "url": "https://dscc.gov.bd/pages/tenders",
+    "organization_id": "gov_dscc",
+    "tier": 2,
+    "requires_js": false,
+    "verify_ssl": false,
+    "note": "Public notice page; the site's TLS certificate chain does not verify, so certificate verification is off for this source (read-only).",
+    "rate_limit_seconds": 3,
+    "enabled": true,
+    "verified": "2026-12-24"
+  },
+  {
+    "id": "src_gov_nesco_tenders",
+    "url": "https://nesco.gov.bd/pages/tenders",
+    "organization_id": "gov_nesco",
+    "tier": 2,
+    "requires_js": false,
+    "verify_ssl": false,
+    "note": "Public notice page; the site's TLS certificate chain does not verify, so certificate verification is off for this source (read-only).",
+    "rate_limit_seconds": 3,
+    "enabled": true,
+    "verified": "2026-12-24"
   }
 ]

@@ -75,7 +75,7 @@ def format_html(tenders: List[Dict[str, Any]]) -> str:
             f'<a href="{e(_link(t))}" style="color:#0b3d6e;text-decoration:none">{e(t["title"])}</a></div>'
             f'<div style="font-size:13px;color:#333">Deadline: <b>{e(_fmt_deadline(t))}</b>'
             f' &nbsp;|&nbsp; Published: {e(_published(t))}</div>'
-            f'<div style="font-size:12px;color:#555">Relevance: {e(", ".join(t.get("categories") or []))}</div>'
+            f'<div style="font-size:12px;color:#555">Relevance: {e(", ".join((t.get("categories") or []) + (t.get("it_categories") or [])))}</div>'
             '</td></tr>')
     footer = ""
     if config.dashboard_base_url:

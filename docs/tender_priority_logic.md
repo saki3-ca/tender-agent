@@ -211,3 +211,10 @@ All classification logic is driven by configuration without requiring code chang
    ```bash
    pytest tests/test_relevance.py tests/test_it_sources.py
    ```
+
+## Alerts (changed 24 December 2026)
+
+- Telegram and email alerts go out for new Priority tenders and for new IT Priority tenders whose title is about IT work.
+- Notices first found after a failed or empty read are alerted when they show they are new (recent publication date, or a deadline still open). Newspaper notices always count as new.
+- A date after "circular", "act", "agreement" and similar in a document is a cited date, not the publication date.
+- Titles such as "Click to download" or "For Better View" are classified on the first part of the document as well.

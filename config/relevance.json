@@ -174,7 +174,10 @@
         "ভ্যাট পরামর্শক",
         "(?:আয়)?কর[\\s-]*উপদেষ্টা",
         "ভ্যাট[\\s-]*উপদেষ্টা",
-        "(?:income )?tax return (?:filing|preparation) (?:services?|consultan(?:cy|t))"
+        "(?:income )?tax return (?:filing|preparation) (?:services?|consultan(?:cy|t))",
+        "(?:tax|VAT)(?: ?(?:&|and|/|,) ?(?:VAT|tax|customs))+ (?:consult(?:ing|an(?:cy|t|ts))|advis(?:ory|er|or)|services?|compliance|firm)",
+        "(?:tax|VAT) (?:consulting|recovery|refund|opinion|assessment|return services?)",
+        "কর (?:ও|এবং) ভ্যাট"
       ],
       "document_phrases": [
         "(?:tax|VAT) (?:consultan(?:cy|t)|advisory) services"
@@ -216,7 +219,14 @@
         "(?:SOP|standard operating procedures?|policy manual|operational manual) (?:preparation|development|review|consultan(?:cy|t))",
         "(?:physical )?verification of (?:the )?(?:fixed )?assets",
         "asset tagging",
-        "procurement (?:post[\\s-]?review|audit)"
+        "procurement (?:post[\\s-]?review|audit)",
+        "(?:external|baseline|project|end[\\s-]of[\\s-]project|end[\\s-]project) evaluation",
+        "evaluation of (?:the )?.{0,60}?project",
+        "(?:SOP|SOPs|standard operating procedures?)",
+        "(?:policy|policies|manuals?|guidelines) (?:review|development|formulation|preparation|updat(?:e|ing))",
+        "(?:develop(?:ment|ing)?|review(?:ing)?|updat(?:e|ing)|preparation|revision) (?:of |and development of )?(?:the )?(?:[\\w'’&-]+ ){0,4}(?:polic(?:y|ies)|manuals?|SOPs?)",
+        "strategic plan(?:ning)?",
+        "consult(?:ing|ancy) firms? for (?:the )?(?:[\\w'’&,-]+ ){0,6}(?:policy|guidelines?|framework|manual|governance|sustainability)"
       ],
       "document_phrases": [
         "financial due diligence",
@@ -230,6 +240,22 @@
         "(?:IFRS|accounting|audit|tax|VAT|financial management|internal control|risk management) training",
         "training on (?:financial management|accounting|audit|IFRS|tax|VAT|internal control|risk management|procurement|AML|anti[\\s-]money laundering)",
         "capacity building (?:on|in) (?:financial management|accounting|audit|internal control|procurement)"
+      ],
+      "document_phrases": []
+    },
+    {
+      "code": "ESG",
+      "label": "ESG & Sustainability",
+      "phrases": [
+        "ESG",
+        "environmental,? social,?(?: and| &)? governance",
+        "sustainability (?:report(?:ing|s)?|strategy|framework|policy|assurance|assessment|advisory|consultan(?:cy|t))",
+        "IFRS S[12]",
+        "ISSB",
+        "GRI (?:standards?|report(?:ing)?)",
+        "(?:GHG|greenhouse gas|carbon) (?:accounting|inventory|verification|assurance|footprint)",
+        "sustainable finance (?:policy|framework|advisory|consultan(?:cy|t))",
+        "climate[\\s-]related (?:financial )?disclosures?"
       ],
       "document_phrases": []
     }
@@ -361,7 +387,9 @@
       "(?:web|online|automated|information|e-\\w+) portal",
       "portal (?:development|maintenance|support|upgrade|operation)",
       "system optimi[sz]ation",
-      "(?:MIS|HRIS|HRMS|CRM|LMS|DMS) (?:system|software|solution|module|implementation|application|platform)"
+      "(?:MIS|HRIS|HRMS|CRM|LMS|DMS) (?:system|software|solution|module|implementation|application|platform)",
+      "(?:human resources?|HR|payroll|loan|inventory|asset|document|learning) (?:information |management ){1,2}(?:systems?|software)",
+      "(?:HRIS|HRMS)"
     ],
     "subject_exclusions": [
       "solar",
@@ -369,7 +397,7 @@
       "drainage network",
       "road network",
       "distribution network",
-      "non-e-GP(?: portal| system)?",
+      "for (?:the )?crests?", "climate .{0,60}?vulnerability assessment", "non-e-GP(?: portal| system)?",
       "e-GP(?: portal| system)?",
       "e-tender(?:ing)?",
       "(?:published|available|uploaded) (?:on|at|in) (?:the |our )?(?:website|web portal|portal)",

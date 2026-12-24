@@ -22,16 +22,16 @@ def _fmt_deadline(t: Dict[str, Any]) -> str:
 
 def format_message(t: Dict[str, Any]) -> str:
     lines = [
-        "<b>New ACNABIN priority tender</b>" + (" — IFRS 9 / ECL" if t.get("is_ifrs9") else ""),
+        ("<b>New ACNABIN priority tender</b>" if t.get("is_priority") else "<b>New IT priority tender</b>") + (" — IFRS 9 / ECL" if t.get("is_ifrs9") else ""),
         f"<b>{html.escape(t['organization_name'])}</b>",
         html.escape(t["title"]),
-        f"Relevance: {html.escape(', '.join(t.get('categories') or []))}",
+        f"Relevance: {html.escape(', '.join((t.get('categories') or []) + (t.get('it_categories') or [])))}",
         f"Published: {t['published_date'].strftime('%d %b %Y') if t.get('published_date') else 'Not stated'}",
         f"Deadline: {_fmt_deadline(t)}",
         f"Source: {html.escape(t.get('document_url') or t.get('notice_url') or t['source_url'])}",
     ]
     if config.dashboard_base_url:
-        page = "bank" if t["sector"] == "BANK" else "ngo"
+        page = "it" if not t.get("is_priority") else "bank" if t["sector"] == "BANK" else "ngo"
         lines.append(f"Dashboard: {config.dashboard_base_url}/{page}.html?tab=priority")
     return "\n".join(lines)
 

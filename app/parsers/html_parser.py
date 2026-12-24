@@ -50,7 +50,8 @@ GENERIC_TITLES = re.compile(
     r"^(?:invitation for (?:re-?)?tenders?|tender (?:notice|invitation)|tender|notice|"
     r"request for quotations?|rfq|request for proposals?|rfp|\(?rfp\)?|invitation for quotations?|e-?tender notice|"
     r"tender schedule|corrigendum|addendum|re-?tender notice|download(?: notice| tender| file)?|"
-    r"tender documents?|notice board|view notice|(?:request for proposal|rfp) \(rfp\))\.?$", re.I)
+    r"for better view|click (?:here )?to (?:download|view|submit)(?: (?:the|your))?(?: (?:e-?)?tender)?(?: notice| document)?|"
+    r"click here|tender documents?|notice board|view notice|(?:request for proposal|rfp) \(rfp\))\.?$", re.I)
 
 
 def clean_title(title: str) -> str:
