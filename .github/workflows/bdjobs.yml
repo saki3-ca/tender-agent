@@ -47,7 +47,7 @@ jobs:
           SMTP_USER: ${{ secrets.SMTP_USER }}
           SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
           ALERT_EMAIL_TO: ${{ secrets.ALERT_EMAIL_TO }}
-          DASHBOARD_BASE_URL: ${{ secrets.DASHBOARD_BASE_URL || 'https://acnabin-tenders.pages.dev' }}
+          DASHBOARD_BASE_URL: ${{ secrets.DASHBOARD_BASE_URL || 'https://tender-agent-d01.pages.dev' }}
         # New Priority tenders -> Telegram alert + email at once; the run report is sent only when there is
         # something new or a failure (app/pipeline.py report_run).
         run: |

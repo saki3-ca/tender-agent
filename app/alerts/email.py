@@ -51,7 +51,7 @@ def format_text(tenders: List[Dict[str, Any]]) -> str:
             f"{t['organization_name']} ({'Bank' if t['sector'] == 'BANK' else 'NGO'})"
             + ("  [IFRS 9 / ECL]" if t.get("is_ifrs9") else ""),
             t["title"],
-            f"Relevance: {', '.join(t.get('categories') or [])}",
+            f"Relevance: {', '.join((t.get('categories') or []) + (t.get('it_categories') or []))}",
             f"Published: {_published(t)}   Deadline: {_fmt_deadline(t)}",
             f"Link: {_link(t)}",
         ]))
@@ -93,7 +93,9 @@ class EmailAlerter:
     def __init__(self, store):
         self.store = store
         self.recipients = [r.strip() for r in config.alert_email_to.split(",") if r.strip()]
-        self.enabled = bool(config.settings.get("alerts", {}).get("enabled", True)
+        # A run without the live database (--local, tests) must not send: nothing would record what was sent
+        self.enabled = bool(getattr(store, "is_connected", True)
+                            and config.settings.get("alerts", {}).get("enabled", True)
                             and config.smtp_user and config.smtp_password and self.recipients)
         self.pending: List[Dict[str, Any]] = []
 

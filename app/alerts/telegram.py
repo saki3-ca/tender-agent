@@ -5,7 +5,8 @@ TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID are not configured.
 """
 
 import html
-from typing import Any, Dict
+import re
+from typing import Any, Dict, List, Optional
 
 import httpx
 
@@ -43,10 +44,33 @@ def _safe(e: Exception) -> str:
     return text.replace(token, "***") if token else text
 
 
+def _key(text: str) -> str:
+    return re.sub(r"[\W_]+", " ", html.unescape(re.sub(r"</?b>", "", text or ""))).strip().casefold()
+
+
+def earlier_alert(t: Dict[str, Any], sent: List[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
+    """The earlier alert ({"text", "sent_at"}) for the same tender with the same deadline, else None: job sites post
+    a notice again under a new number, and the World Bank and BPPA list the same one. A re-post with another deadline
+    is news and is not matched. A short title ("Vendor Enlistment Circular") must also have the same organization."""
+    title, org = _key(t["title"]), _key(t["organization_name"])
+    for alert in sent:
+        lines = alert["text"].split("\n")
+        if len(lines) < 4 or "priority tender" not in lines[0]:
+            continue
+        old = _key(lines[2])
+        same_title = title == old or (min(len(title), len(old)) >= 60 and (title.startswith(old) or old.startswith(title)))
+        deadline = next((l[10:21] for l in lines if l.startswith("Deadline: ")), "")
+        if same_title and (len(title) >= 40 or org == _key(lines[1])) and deadline == _fmt_deadline(t)[:11]:
+            return alert
+    return None
+
+
 class TelegramAlerter:
     def __init__(self, store):
         self.store = store
-        self.enabled = bool(config.settings.get("alerts", {}).get("enabled", True)
+        # A run without the live database (--local, tests) must not send: nothing would record what was sent
+        self.enabled = bool(getattr(store, "is_connected", True)
+                            and config.settings.get("alerts", {}).get("enabled", True)
                             and config.telegram_bot_token and config.telegram_chat_id)
 
     async def send_text(self, dedupe_key: str, text: str) -> bool:

@@ -73,3 +73,13 @@ def test_html_escapes_text():
     html = format_html([tender(1)])
     assert "Test Bank &lt;PLC&gt;" in html and "<PLC>" not in html
     assert format_subject([tender(1)]) == "1 new ACNABIN priority tender: Test Bank <PLC>"
+
+
+def test_a_run_without_the_live_database_sends_nothing(monkeypatch):
+    from app.alerts.telegram import TelegramAlerter
+    from app.db.supabase import Store
+    for name in ("SMTP_USER", "SMTP_PASSWORD", "ALERT_EMAIL_TO", "TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID"):
+        monkeypatch.setenv(name, "x")
+    store = Store()
+    assert not store.is_connected
+    assert not EmailAlerter(store).enabled and not TelegramAlerter(store).enabled

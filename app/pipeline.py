@@ -27,7 +27,7 @@ from bs4 import BeautifulSoup
 from typing import Any, Dict, List, Optional, Tuple
 
 from app.alerts.email import EmailAlerter
-from app.alerts.telegram import TelegramAlerter
+from app.alerts.telegram import TelegramAlerter, earlier_alert, format_message
 from app.classification.dedupe import dedupe, same_notice, tender_id
 from app.classification.relevance import ItClassifier, RelevanceClassifier
 from app.classification.status import StatusDetector, is_active
@@ -77,6 +77,7 @@ TITLE_PATTERNS.insert(-1, re.compile(
 DOC_TEXT_KEEP = 6000         # characters of document text stored for re-classification
 STORE_EXPIRED_DAYS = 30      # expired tenders older than this are not stored
 STALE_TEXT_DATE_DAYS = 45    # an older "publication date" found only inside a document is a date it cites, not its own
+REPEAT_ALERT_DAYS = 45       # a tender alerted this recently is not alerted again when it is re-posted unchanged
 WEAK_TITLE_TEXT = 1500       # characters of the notice classified with a title such as "Click to download"
 
 
@@ -247,7 +248,8 @@ class Monitor:
         # Sites that never answer GitHub's servers are read by the office PC task (run_monitor.py --office-pc);
         # the GitHub run skips them instead of recording a TIMEOUT for them every hour.
         if os.getenv("GITHUB_ACTIONS") == "true" and not source_ids:
-            sources = [s for s in sources if not s.get("office_pc")]
+            # local_pc newspapers answer GitHub with HTTP 403 every time: only the PCs read them
+            sources = [s for s in sources if not s.get("office_pc") and not s.get("local_pc")]
         if source_ids:
             sources = [s for s in sources if s["id"] in source_ids]
         if sector:
@@ -323,6 +325,9 @@ class Monitor:
             self.store.run_finished(run_id, "FAILED", self.stats, error_summary=str(e)[:500])
             raise
         self.stats["tenders_stored"] = len(stored)
+        # The run messages count what is new AND still open; a page read for the first time also lists old notices
+        self.new_open = sum(1 for t in all_tenders if t["id"] in new_ids and t["_active"] and not t["is_baseline"])
+        alerted: Optional[List[Dict[str, Any]]] = None
 
         for t in all_tenders:
             if not t["_active"]:
@@ -334,6 +339,12 @@ class Monitor:
                     self.stats["active_ifrs9"] += 1
             # IT Priority (VAPT, ERP, HRIS, IT audit ... for ACNABIN or an MoU partner) alerts like Priority does
             if (t["is_priority"] or t["_it_alert"]) and t["id"] in new_ids and not t["is_baseline"]:
+                if alerted is None:
+                    alerted = self.store.recent_alert_texts(self.now - timedelta(days=REPEAT_ALERT_DAYS))
+                if earlier_alert(t, alerted):
+                    logger.info(f"Not alerted again (same tender and deadline): {t['title'][:100]}")
+                    continue
+                alerted.append({"text": format_message(t), "sent_at": self.now.isoformat()})
                 if await self.alerter.send_new_priority(t):
                     self.stats["alerts_sent"] += 1
                 self.emailer.add(t)
@@ -376,7 +387,9 @@ class Monitor:
         checked = s["sources_ok"] + s["sources_failed"]
         if checked == 0 and not s["sources_skipped"]:
             return      # nothing was due (e.g. a backup newspaper run after the papers were read): no message
-        if self.run_type == "bdjobs" and not failed and not s["new_tenders"]:
+        if epaper and not s["sources_ok"] and datetime.now(DHAKA_TZ).hour >= 9:
+            return      # a retry that read nothing: the 08:00 message already named the papers that failed
+        if self.run_type == "bdjobs" and not failed and not getattr(self, "new_open", 0):
             # BDJobs runs every 5 minutes: a short "checked" message on every other run (:00, :10, :20 ...)
             # so the team can see it is working; new tenders and failures are reported on every run.
             if datetime.now(DHAKA_TZ).minute // 5 % 2 == 0:
@@ -393,7 +406,7 @@ class Monitor:
         lines = [f"{icon} {label} run {when}",
                  f"Sites: {s['sources_ok']}/{checked} OK" + (f", {len(failed)} failed" if failed else "")
                  + (f", {s['sources_skipped']} skipped (time)" if s["sources_skipped"] else ""),
-                 f"New tenders: {s['new_tenders']} | Priority alerts: {s['alerts_sent']} | {s['duration_seconds']:.0f}s"]
+                 f"New open tenders: {getattr(self, 'new_open', 0)} | Priority alerts: {s['alerts_sent']} | {s['duration_seconds']:.0f}s"]
         if failed:
             names = {src["id"]: source_org(src)["name"] for src in config.sources if config.organization(src["organization_id"])}
             lines.append("Failed:")
@@ -726,9 +739,14 @@ class Monitor:
                 document_url=doc_url,
                 reference=item.get("ref_no")
             )
+            if item.get("_ocr"):
+                listing.extra["ocr"] = "request" if item.get("_request") else "plain"
+                if item.get("_request"):
+                    listing.title = f"{title} (scan of {paper_name}, page {page_no}: open the page to check)"
             if item.get("publication_date"):
                 p_date = parse_first_date(item["publication_date"], self.today)
-                if p_date and p_date.value <= self.today:
+                # an older date is a misread year ("2023") or a memo date: a notice in today's paper is new
+                if p_date and self.today - timedelta(days=30) <= p_date.value <= self.today:
                     listing.published = p_date.value
             if not listing.published:
                 listing.published = self.today
@@ -836,6 +854,10 @@ class Monitor:
         # of submission boilerplate ("apply through the tender web portal", "visit our website").
         it = self.it_classifier.classify(
             listing.title, f"{listing.row_text}\n{weak_title_text}", it_source=bool(source.get("it_source")) or org["sector"] == "IT")
+        # Text scanned from a whole newspaper page mixes several notices and news: it is Priority only when it asks
+        # for a service (epaper_ocr.service_request), and never IT Priority.
+        scan = listing.extra.get("ocr")
+        is_priority, it_priority = rel.is_priority and scan != "plain", it.is_priority and not scan
         now_utc = datetime.now(timezone.utc)
         tender = {
             "id": tid,
@@ -852,12 +874,12 @@ class Monitor:
             "deadline": listing.deadline,
             "deadline_has_time": listing.deadline_has_time,
             "status": status,
-            "is_priority": rel.is_priority,
+            "is_priority": is_priority,
             "is_ifrs9": rel.is_ifrs9,
             "categories": rel.categories,
             "matched_keywords": rel.matched_keywords,
             "is_it": it.is_it,
-            "it_priority": it.is_priority,
+            "it_priority": it_priority,
             "it_categories": it.categories,
             "it_partners": it.partners,
             "source_id": source["id"],
@@ -872,7 +894,7 @@ class Monitor:
             "last_seen": now_utc,
             "members_only": bool(source.get("members_only")),
             # An IT alert needs the title itself to be about IT work: notice texts mention systems and consultants a lot
-            "_it_alert": it.is_priority and self.it_classifier.classify(listing.title).is_priority,
+            "_it_alert": it_priority and self.it_classifier.classify(listing.title).is_priority,
             "_aggregator": bool(source.get("notice_pages") or source.get("aggregator")),
         }
         return tender

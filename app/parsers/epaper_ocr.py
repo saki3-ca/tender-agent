@@ -164,6 +164,46 @@ def _item(block: str) -> Dict[str, Any]:
     }
 
 
+# Words that mention audit etc. without asking for it: documents a bidder must attach, company news, board committees.
+_NOT_A_REQUEST = re.compile(
+    r"audit(?:or)?s?['’`]?s?\s+(?:reports?|statements?|opinions?|certificates?)|audited|unaudited|"
+    r"audit\s+(?:(?:and|&)\s+\w+\s+)?committees?|audited?\s+(?:financial\s+)?(?:statements?|accounts?|balance)|"
+    r"(?:VAT|tax|TIN|BIN)\s+(?:registration|certificates?|clearance|returns?)|"
+    r"নিরীক্ষিত|(?:অডিট|নিরীক্ষা)\s+(?:রিপোর্ট|প্রতিবেদন|কমিটি)", re.I)
+# Wording that asks firms to offer a service
+_REQUEST = re.compile(
+    r"invit\w+|\bEOI\b|expressions?\s+of\s+interest|\bRFP\b|\bRFQ\b|request\s+for|proposals?|quotations?|"
+    r"appointment\s+of|selection\s+of|hiring\s+(?:of|an?)|engagement\s+of|procurement\s+of|"
+    r"আহ্বান|আহবান|আগ্রহপত্র|আগ্রহ\s+ব্যক্ত|দরপত্র|কোটেশন|প্রস্তাব\s+দাখিল", re.I)
+REQUEST_DISTANCE = 200   # characters between the service and the wording that asks for it
+MIN_KEYWORD = 5          # "ERM", "VAT", "ESG" ... appear by chance in badly scanned text
+
+
+def service_request(text: str, classifier: Any) -> Optional[Dict[str, str]]:
+    """{"category", "excerpt"} when scanned text really asks for one of ACNABIN's services, else None.
+    Scans of a whole page are noisy: on 24-25 Dec 2026 "auditor's report" in the Cricket Board's sponsorship EOI,
+    "audit and NRC committees" in company news and the garbled letters "erm" were all alerted as Priority tenders."""
+    text = _NOT_A_REQUEST.sub(" ", text)
+    requests = [m.span() for m in _REQUEST.finditer(text)]
+    if not requests:
+        return None
+    result = classifier.classify("", text)
+    if not result.is_priority:
+        return None
+    for keyword in result.matched_keywords:
+        if keyword.isascii() and len(keyword) < MIN_KEYWORD:
+            continue
+        for m in re.finditer(r"\s+".join(map(re.escape, keyword.split())), text, re.I):
+            if any(a < m.end() + REQUEST_DISTANCE and b > m.start() - REQUEST_DISTANCE for a, b in requests):
+                near = classifier.classify("", keyword)
+                a, b = max(0, m.start() - 70), min(len(text), m.end() + 90)
+                excerpt = text[a:b]
+                excerpt = excerpt.split(None, 1)[-1] if a else excerpt          # no half word at either end
+                excerpt = excerpt.rsplit(None, 1)[0] if b < len(text) else excerpt
+                return {"category": (near.categories or result.categories or ["Priority"])[0], "excerpt": _clean(excerpt)}
+    return None
+
+
 def _priority_windows(text: str, classifier: Any) -> List[str]:
     """Small window around EACH tender word that is a Priority notice on its own. On a page full of notices the
     merged blocks are thousands of characters long, and a small audit notice deep inside one (e.g. RAOWA's external
@@ -175,7 +215,7 @@ def _priority_windows(text: str, classifier: Any) -> List[str]:
         if start < last_end:
             continue                                   # same notice as the previous Priority window
         window = text[start:end]
-        if NOTICE_WORDS.search(window) and classifier.classify("", window).is_priority:
+        if NOTICE_WORDS.search(window) and service_request(window, classifier):
             # the Priority wording may sit at the window's end: keep what follows (address, deadline, e-mail)
             last_end = min(len(text), end + PRIORITY_WINDOW)
             out.append(text[start:last_end])
@@ -186,7 +226,12 @@ def ocr_items(text: str, only_priority: bool = False) -> List[Dict[str, Any]]:
     """Tender items built from OCR text (Gemini's item format). only_priority: just the Priority notices."""
     from app.classification.relevance import RelevanceClassifier  # local import: avoids a config import cycle
     classifier = RelevanceClassifier()
-    items: List[Dict[str, Any]] = [_item(w) for w in _priority_windows(text, classifier)]
+    items: List[Dict[str, Any]] = []
+    for window in _priority_windows(text, classifier):
+        request = service_request(window, classifier)
+        # The issuer guessed from a scan was wrong in every bad alert: name none, and quote the wording instead
+        items.append({**_item(window), "organization": "See newspaper page", "_request": request,
+                      "title": f"Possible {request['category']} notice: “{request['excerpt']}”"[:300]})
     if only_priority:
         return items
     for block in _blocks(text):

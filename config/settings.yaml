@@ -22,4 +22,4 @@ run_time_budget_minutes: 14
 alerts:
   enabled: true
 
-dashboard_base_url: "https://acnabin-tenders.pages.dev"
+dashboard_base_url: "https://tender-agent-d01.pages.dev"

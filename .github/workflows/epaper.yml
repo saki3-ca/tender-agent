@@ -74,7 +74,7 @@ jobs:
           EPAPER_PROXY_URL: ${{ secrets.EPAPER_PROXY_URL }}
           EPAPER_PROTHOMALO_USER: ${{ secrets.EPAPER_PROTHOMALO_USER }}
           EPAPER_PROTHOMALO_PASSWORD: ${{ secrets.EPAPER_PROTHOMALO_PASSWORD }}
-          DASHBOARD_BASE_URL: ${{ secrets.DASHBOARD_BASE_URL || 'https://acnabin-tenders.pages.dev' }}
+          DASHBOARD_BASE_URL: ${{ secrets.DASHBOARD_BASE_URL || 'https://tender-agent-d01.pages.dev' }}
         run: |
           # xvfb gives Chrome a virtual screen, so Jugantor and Pratidin open in a real (headed) browser
           if [ "${{ inputs.browser_papers_only }}" = "true" ]; then

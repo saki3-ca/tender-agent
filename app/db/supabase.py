@@ -217,6 +217,18 @@ class Store:
         except Exception:
             return False
 
+    def recent_alert_texts(self, since: datetime) -> List[Dict[str, Any]]:
+        """Telegram tender alerts sent since then ({"text", "sent_at"}), to recognise a re-posted tender."""
+        if not self.client:
+            return []
+        try:
+            rows = (self.client.table("alerts").select("payload,sent_at").eq("channel", "telegram")
+                    .gte("sent_at", since.isoformat()).order("sent_at", desc=True).limit(500).execute().data) or []
+            return [{"text": (r.get("payload") or {}).get("text") or "", "sent_at": r["sent_at"]} for r in rows]
+        except Exception as e:
+            logger.warning(f"Could not read earlier alerts: {e}")
+            return []
+
     def record_alert(self, dedupe_key: str, payload: Dict[str, Any], status: str, channel: str = "telegram") -> None:
         if not self.client:
             return
