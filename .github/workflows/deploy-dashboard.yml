@@ -1,3 +1,4 @@
+# Run this again whenever SUPABASE_URL or SUPABASE_ANON_KEY changes: both are written into the pages here.
 name: Deploy Dashboard to Cloudflare Pages
 
 on:

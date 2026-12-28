@@ -5,7 +5,10 @@ on:
     # The regular runs (every 30 min at :05 and :35, day and night) are started by the database scheduler:
     # pg_cron job "tender-monitor" -> Edge Function run-monitor -> workflow_dispatch. GitHub's own cron skips many
     # runs, so it is only a backup here, every 3 hours, in case the database scheduler stops.
-    - cron: "20 */3 * * *"
+    # TEMPORARY (28 Dec 2026, while the main database is over its plan limit): the database scheduler is off, so
+    # GitHub's own cron starts the regular runs. Go back to "20 */3 * * *" when the main database is in use again.
+    - cron: "5,35 3-12 * * *"
+    - cron: "5 0-2,13-23 * * *"
   workflow_dispatch: {}
 
 concurrency:

@@ -6,6 +6,9 @@ on:
     # also reads all papers at 08:00, with Chrome for the Cloudflare ones), started by
     # the database scheduler (pg_cron job "tender-epaper" -> Edge Function run-monitor?workflow=epaper).
     # GitHub's own cron is only a backup at 12:30 Dhaka (papers already read today are skipped: min_interval_hours).
+    # TEMPORARY (28 Dec 2026, while the main database is over its plan limit): the database scheduler is off, so
+    # GitHub's own cron starts the regular runs. Go back to "30 6 * * *" when the main database is in use again.
+    - cron: "0 2,4 * * *"
     - cron: "30 6 * * *"
   workflow_dispatch:
     inputs:
