@@ -1,0 +1,43 @@
+name: Run Timer (temporary)
+
+# TEMPORARY, stops by itself on 10 Jan 2027. The database scheduler (pg_cron) that normally starts the runs is in the main
+# database, which is blocked by its plan limit (28 Dec 2026). GitHub's own cron starts only 2-4 runs a day,
+# so this job keeps the same timetable. Delete this file when the main database is in use again.
+on:
+  push:
+    branches: [ "main" ]
+    paths: [ ".github/workflows/ticker.yml" ]
+  schedule:
+    - cron: "17 * * * *"        # backup: waits while a timer is running, takes over if it stopped
+  workflow_dispatch: {}
+
+permissions:
+  actions: write
+
+concurrency:
+  group: run-timer
+  cancel-in-progress: false
+
+jobs:
+  timer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Start the runs on time
+        run: |
+          start() { gh workflow run "$1" --ref main && echo "$(date -u +%H:%M) started $1" || echo "::warning::could not start $1"; }
+          expired() { [ "$(date -u +%Y%m%d)" -ge 20270110 ]; }
+          expired && { echo "The temporary timer has ended"; exit 0; }
+          if [ "${{ github.event_name }}" = "push" ]; then start monitor.yml; fi
+          # Dhaka = UTC+6: day 09:00-18:59 is 3-12 UTC, BDJobs 08:00-18:59 is 2-12 UTC
+          while [ $SECONDS -lt 20400 ]; do
+            now=$(date +%s); sleep $((60 - now % 60))
+            h=$((10#$(date -u +%H))); m=$((10#$(date -u +%M)))
+            if [ $m -eq 5 ] || { [ $m -eq 35 ] && [ $h -ge 3 ] && [ $h -le 12 ]; }; then start monitor.yml; fi
+            if [ $((m % 5)) -eq 0 ] && [ $h -ge 2 ] && [ $h -le 12 ]; then start bdjobs.yml; fi
+            if [ $m -eq 0 ] && { [ $h -eq 2 ] || [ $h -eq 4 ] || [ $h -eq 6 ]; }; then start epaper.yml; fi
+          done
+          start ticker.yml
