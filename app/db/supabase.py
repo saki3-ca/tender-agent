@@ -55,9 +55,24 @@ def _execute(query: Any, attempts: int = 3) -> Any:
             time.sleep(5 * attempt)
 
 
+def is_finished(row: Dict[str, Any], now: Optional[datetime] = None) -> bool:
+    """A stored tender that cannot be open any more: deadline passed, or no deadline and older than 45 days."""
+    now = now or datetime.now(timezone.utc)
+    if row.get("deadline"):
+        return _parse(row["deadline"]) < now
+    started = row.get("published_date") or row.get("first_seen")
+    return bool(started) and _parse(started) < now - timedelta(days=45)
+
+
+def _parse(value: Any) -> datetime:
+    dt = value if isinstance(value, datetime) else datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+
+
 class Store:
     def __init__(self):
         self.client = None
+        self._known: Dict[str, Dict[str, Any]] = {}     # stored tenders already read in this run
         if config.supabase_url and config.supabase_service_role_key and create_client:
             try:
                 self.client = create_client(config.supabase_url, config.supabase_service_role_key)
@@ -70,6 +85,17 @@ class Store:
     def is_connected(self) -> bool:
         return self.client is not None
 
+    def blocked_reason(self) -> Optional[str]:
+        """Why Supabase refuses every request (HTTP 402: plan limit used up), or None when it is usable."""
+        if not self.client:
+            return None
+        try:
+            self.client.table("runs").select("id").limit(1).execute()
+        except Exception as e:  # noqa: BLE001 - other errors are handled where the data is needed
+            if str(getattr(e, "code", "")) == "402" or "exceed_" in str(e):
+                return str(e)
+        return None
+
     # ------------------------------------------------------------------ tenders
     def known_tenders(self, ids: List[str]) -> Dict[str, Dict[str, Any]]:
         """Existing rows for these ids (to keep first_seen and reuse document results)."""
@@ -77,15 +103,20 @@ class Store:
             return {}
         if not self.client:
             return {i: self._local["tenders"][i] for i in ids if i in self._local["tenders"]}
-        found: Dict[str, Dict[str, Any]] = {}
-        for chunk in _chunks(sorted(set(ids)), 150):
+        # Read once per run, and the (long) document text only for tenders that can still be open: reading the text
+        # of every listed tender twice per run used up the database's monthly data allowance (28 Dec 2026).
+        for chunk in _chunks(sorted(set(ids) - set(self._known)), 150):
             res = _execute(self.client.table("tenders").select(
-                "id,title,description,published_date,deadline,deadline_has_time,reference_number,"
-                "document_text,document_checked,first_seen,is_baseline"
+                "id,title,published_date,deadline,deadline_has_time,document_checked,first_seen,is_baseline"
             ).in_("id", chunk))
-            for row in res.data or []:
-                found[row["id"]] = row
-        return found
+            rows = {row["id"]: {**row, "document_text": None} for row in res.data or []}
+            with_text = sorted(i for i, row in rows.items() if row.get("document_checked") and not is_finished(row))
+            for part in _chunks(with_text, 150):
+                texts = _execute(self.client.table("tenders").select("id,document_text").in_("id", part))
+                for row in texts.data or []:
+                    rows[row["id"]]["document_text"] = row.get("document_text")
+            self._known.update(rows)
+        return {i: self._known[i] for i in set(ids) if i in self._known}
 
     def open_tenders_for_orgs(self, org_ids: Iterable[str]) -> List[Dict[str, Any]]:
         """Stored tenders of these organizations whose deadline has not long passed (for duplicate checks)."""
@@ -119,7 +150,7 @@ class Store:
             return
         for batch in (new_rows, existing_rows):
             for chunk in _chunks(batch, 200):
-                _execute(self.client.table("tenders").upsert(chunk))
+                _execute(self.client.table("tenders").upsert(chunk, returning="minimal"))
 
     # ----------------------------------------------------------- admin sources
     def admin_sources(self) -> List[Dict[str, Any]]:
@@ -149,7 +180,7 @@ class Store:
                 self._local["source_status"][r["source_id"]] = r
             return
         for chunk in _chunks(rows, 200):
-            _execute(self.client.table("source_status").upsert(chunk))
+            _execute(self.client.table("source_status").upsert(chunk, returning="minimal"))
 
     # -------------------------------------------------------------------- runs
     def delete_source_states(self, source_ids: List[str]) -> None:
@@ -217,14 +248,28 @@ class Store:
         except Exception:
             return False
 
+    def alerted_keys(self, keys: Iterable[str]) -> Optional[set]:
+        """Which of these alerts were already sent; None when that cannot be read."""
+        if not self.client:
+            return set()
+        try:
+            found = set()
+            for chunk in _chunks(sorted(set(keys)), 100):
+                rows = self.client.table("alerts").select("dedupe_key").in_("dedupe_key", chunk).execute().data or []
+                found |= {r["dedupe_key"] for r in rows}
+            return found
+        except Exception as e:  # noqa: BLE001
+            logger.warning(f"Could not read earlier alerts: {e}")
+            return None
+
     def recent_alert_texts(self, since: datetime) -> List[Dict[str, Any]]:
         """Telegram tender alerts sent since then ({"text", "sent_at"}), to recognise a re-posted tender."""
         if not self.client:
             return []
         try:
-            rows = (self.client.table("alerts").select("payload,sent_at").eq("channel", "telegram")
-                    .gte("sent_at", since.isoformat()).order("sent_at", desc=True).limit(500).execute().data) or []
-            return [{"text": (r.get("payload") or {}).get("text") or "", "sent_at": r["sent_at"]} for r in rows]
+            rows = (self.client.table("alerts").select("text:payload->>text,sent_at").eq("channel", "telegram")
+                    .gte("sent_at", since.isoformat()).order("sent_at", desc=True).limit(1000).execute().data) or []
+            return [{"text": r.get("text") or "", "sent_at": r["sent_at"]} for r in rows]
         except Exception as e:
             logger.warning(f"Could not read earlier alerts: {e}")
             return []

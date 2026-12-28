@@ -23,6 +23,10 @@ def _link(t: Dict[str, Any]) -> str:
     return t.get("document_url") or t.get("notice_url") or t["source_url"]
 
 
+def _kind(t: Dict[str, Any]) -> str:
+    return "Bank" if t["sector"] == "BANK" else "NGO / Government" if t.get("is_priority", True) else "IT services"
+
+
 def _published(t: Dict[str, Any]) -> str:
     return t["published_date"].strftime("%d %b %Y") if t.get("published_date") else "Not stated"
 
@@ -36,7 +40,8 @@ def _sort_key(t: Dict[str, Any]):
 def format_subject(tenders: List[Dict[str, Any]]) -> str:
     n = len(tenders)
     ifrs9 = sum(1 for t in tenders if t.get("is_ifrs9"))
-    subject = f"{n} new ACNABIN priority tender{'s' if n != 1 else ''}"
+    kind = "ACNABIN priority" if any(t.get("is_priority", True) for t in tenders) else "IT"
+    subject = f"{n} new {kind} tender{'s' if n != 1 else ''}"
     if ifrs9:
         subject += f" ({ifrs9} IFRS 9 / ECL)"
     if n == 1:
@@ -48,7 +53,7 @@ def format_text(tenders: List[Dict[str, Any]]) -> str:
     blocks = []
     for t in tenders:
         blocks.append("\n".join([
-            f"{t['organization_name']} ({'Bank' if t['sector'] == 'BANK' else 'NGO'})"
+            f"{t['organization_name']} ({_kind(t)})"
             + ("  [IFRS 9 / ECL]" if t.get("is_ifrs9") else ""),
             t["title"],
             f"Relevance: {', '.join((t.get('categories') or []) + (t.get('it_categories') or []))}",
@@ -70,7 +75,7 @@ def format_html(tenders: List[Dict[str, Any]]) -> str:
         rows.append(
             '<tr><td style="padding:12px 0;border-bottom:1px solid #ddd">'
             f'<div style="font-size:12px;color:#555">{e(t["organization_name"])} &middot; '
-            f'{"Bank" if t["sector"] == "BANK" else "NGO"}{badge}</div>'
+            f'{_kind(t)}{badge}</div>'
             f'<div style="font-size:15px;font-weight:600;margin:4px 0">'
             f'<a href="{e(_link(t))}" style="color:#0b3d6e;text-decoration:none">{e(t["title"])}</a></div>'
             f'<div style="font-size:13px;color:#333">Deadline: <b>{e(_fmt_deadline(t))}</b>'

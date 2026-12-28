@@ -42,7 +42,7 @@ from app.crawler.epaper.jugantor import JugantorEpaperCrawler
 from app.crawler.epaper.prothomalo import ProthomAloEpaperCrawler
 from app.crawler.epaper.protidinerbangladesh import ProtidinerBangladeshEpaperCrawler
 from app.parsers import epaper_gemini
-from app.db.supabase import Store
+from app.db.supabase import Store, is_finished
 
 from app.parsers.date_cleaner import DHAKA_TZ, deadline_datetime, extract_dates, find_dates, parse_first_date
 from app.parsers.document_parser import extract_document_text, is_readable_document
@@ -77,6 +77,7 @@ TITLE_PATTERNS.insert(-1, re.compile(
 DOC_TEXT_KEEP = 6000         # characters of document text stored for re-classification
 STORE_EXPIRED_DAYS = 30      # expired tenders older than this are not stored
 STALE_TEXT_DATE_DAYS = 45    # an older "publication date" found only inside a document is a date it cites, not its own
+LATE_ALERT_DAYS = 21         # a tender recognised as Priority this long after it was found is still alerted once
 REPEAT_ALERT_DAYS = 45       # a tender alerted this recently is not alerted again when it is re-posted unchanged
 WEAK_TITLE_TEXT = 1500       # characters of the notice classified with a title such as "Click to download"
 
@@ -327,6 +328,16 @@ class Monitor:
         self.stats["tenders_stored"] = len(stored)
         # The run messages count what is new AND still open; a page read for the first time also lists old notices
         self.new_open = sum(1 for t in all_tenders if t["id"] in new_ids and t["_active"] and not t["is_baseline"])
+        # Tenders stored earlier but recognised as Priority only now (document read later, rules improved), or whose
+        # alert failed, are alerted once: UNDP's VAT recovery consultant (14 Dec 2026) was Priority, never alerted.
+        late = {t["id"] for t in all_tenders
+                if t["_active"] and (t["is_priority"] or t["_it_alert"]) and not t["is_baseline"]
+                and t["id"] not in new_ids and t["first_seen"] >= self.now - timedelta(days=LATE_ALERT_DAYS)
+                and not (t["deadline"] and t["deadline"] < self.now + timedelta(hours=12))}
+        if late:
+            sent_keys = self.store.alerted_keys(f"priority_{i}" for i in late)
+            # when earlier alerts cannot be read, no late alert: better none than a repeat of every open tender
+            late = {i for i in late if f"priority_{i}" not in sent_keys} if sent_keys is not None else set()
         alerted: Optional[List[Dict[str, Any]]] = None
 
         for t in all_tenders:
@@ -338,7 +349,8 @@ class Monitor:
                 if t["is_ifrs9"]:
                     self.stats["active_ifrs9"] += 1
             # IT Priority (VAPT, ERP, HRIS, IT audit ... for ACNABIN or an MoU partner) alerts like Priority does
-            if (t["is_priority"] or t["_it_alert"]) and t["id"] in new_ids and not t["is_baseline"]:
+            if ((t["is_priority"] or t["_it_alert"]) and not t["is_baseline"]
+                    and (t["id"] in new_ids or t["id"] in late)):
                 if alerted is None:
                     alerted = self.store.recent_alert_texts(self.now - timedelta(days=REPEAT_ALERT_DAYS))
                 if earlier_alert(t, alerted):
@@ -512,10 +524,13 @@ class Monitor:
         docs_budget = max_docs
         tenders: List[Dict[str, Any]] = []
         for (listing, org), tid in zip(pairs, candidate_ids):
+            prev = known.get(tid)
+            finished = bool(prev) and is_finished(prev, self.now)
+            if finished and not (listing.deadline and listing.deadline >= self.now):
+                continue        # closed and already stored: nothing to update (a new deadline re-opens it)
             status = self.status_detector.status(f"{listing.title} {listing.row_text}")
             detail_text, doc_text = "", ""
-            prev = known.get(tid)
-            if prev and prev.get("document_checked"):
+            if prev and prev.get("document_checked") and not finished:
                 if notice_pages:
                     detail_text = prev.get("document_text") or ""
                 else:

@@ -122,7 +122,6 @@
         "risk advisory",
         "risk management (?:framework|consultan(?:cy|t)|advisory|review|policy)",
         "enterprise risk management",
-        "ERM",
         "operational risk (?:review|assessment|framework)",
         "fraud risk",
         "risk[\\s-]based (?:internal )?audit",
@@ -137,6 +136,9 @@
       "document_phrases": [
         "internal control (?:assessment|review|framework|system review)",
         "enterprise risk management (?:framework|consultan)"
+      ],
+      "title_phrases": [
+        "ERM"
       ]
     },
     {
@@ -181,6 +183,10 @@
       ],
       "document_phrases": [
         "(?:tax|VAT) (?:consultan(?:cy|t)|advisory) services"
+      ],
+      "title_phrases": [
+        "income tax",
+        "(?:tax|VAT) (?:&|and) advisory"
       ]
     },
     {
@@ -221,16 +227,28 @@
         "asset tagging",
         "procurement (?:post[\\s-]?review|audit)",
         "(?:external|baseline|project|end[\\s-]of[\\s-]project|end[\\s-]project) evaluation",
-        "evaluation of (?:the )?.{0,60}?project",
-        "(?:SOP|SOPs|standard operating procedures?)",
-        "(?:policy|policies|manuals?|guidelines) (?:review|development|formulation|preparation|updat(?:e|ing))",
-        "(?:develop(?:ment|ing)?|review(?:ing)?|updat(?:e|ing)|preparation|revision) (?:of |and development of )?(?:the )?(?:[\\w'’&-]+ ){0,4}(?:polic(?:y|ies)|manuals?|SOPs?)",
-        "strategic plan(?:ning)?",
-        "consult(?:ing|ancy) firms? for (?:the )?(?:[\\w'’&,-]+ ){0,6}(?:policy|guidelines?|framework|manual|governance|sustainability)"
+        "evaluation of (?:the )?.{0,60}?project"
       ],
       "document_phrases": [
         "financial due diligence",
         "business process re[\\s-]?engineering"
+      ],
+      "title_phrases": [
+        "(?:SOP|SOPs|standard operating procedures?)",
+        "(?:policy|policies|manuals?|guidelines) (?:review|development|formulation|preparation|updat(?:e|ing))",
+        "(?:develop(?:ment|ing)?|review(?:ing)?|updat(?:e|ing)|preparation|revision) (?:of |and development of )?(?:the )?(?:[\\w'’&-]+ ){0,4}(?:polic(?:y|ies)|manuals?|SOPs?)",
+        "strategic plan(?:ning)?",
+        "consult(?:ing|ancy) firms? for (?:the )?(?:[\\w'’&,-]+ ){0,6}(?:policy|guidelines?|framework|manual|governance|sustainability)",
+        "impact verification",
+        "(?:capital market|investment|IPO) readiness",
+        "(?:government )?regulatory (?:support|compliance|affairs) (?:services?|consultan\\w*)",
+        "(?:incorporation|registration) of (?:a |the )?(?:company|subsidiary|branch|liaison)",
+        "corporate affairs services?",
+        "(?:consultan(?:cy|t)|services?|firm|study).{0,60}\\bevaluation of",
+        "evaluation of (?:the )?.{0,60}?(?:programme|program|intervention|initiative)s?",
+        "assess(?:ment|ing)(?: of)? (?:the )?(?:outcomes?|interventions?|impacts?|effectiveness)",
+        "baseline (?:study|survey)",
+        "financial sustainability"
       ]
     },
     {
@@ -296,7 +314,7 @@
     "vacancy",
     "vacancies",
     "job (?:circular|opening|advertisement)",
-    "career",
+    "career(?! hub)",
     "internship",
     "sale of (?:old|used|scrap)",
     "selling of",
@@ -342,7 +360,7 @@
       "desktops?",
       "servers?",
       "data cent(?:er|re)s?",
-      "storage (?:system|solution|area network)",
+      "(?:data|network|server|backup|enterprise|SAN|NAS) storage(?: (?:system|solution|server))?",
       "(?:IT|computer|LAN|WAN|data) networking",
       "networking (?:equipment|devices?|infrastructure|solution|hardware|components?|products?)",
       "network (?:infrastructure|equipment|devices?|security|switch(?:es)?|cabling|solution|connectivity|upgrade|installation|monitoring|operation|management|service)",
@@ -397,7 +415,9 @@
       "drainage network",
       "road network",
       "distribution network",
-      "for (?:the )?crests?", "climate .{0,60}?vulnerability assessment", "non-e-GP(?: portal| system)?",
+      "for (?:the )?crests?",
+      "climate .{0,60}?vulnerability assessment",
+      "non-e-GP(?: portal| system)?",
       "e-GP(?: portal| system)?",
       "e-tender(?:ing)?",
       "(?:published|available|uploaded) (?:on|at|in) (?:the |our )?(?:website|web portal|portal)",
@@ -420,7 +440,22 @@
       "sale of",
       "selling of",
       "auction",
-      "scrap"
+      "scrap",
+      "solar",
+      "photovoltaic",
+      "PV systems?",
+      "batter(?:y|ies)",
+      "kWp",
+      "k[VW]A?",
+      "substations?",
+      "switchgear",
+      "transformers?",
+      "generators?",
+      "lifts?",
+      "elevators?",
+      "pumps?",
+      "HVAC",
+      "air condition\\w*"
     ],
     "_capabilities_comment": "One entry per capability. 'partner' (a name or a list) is shown on the dashboard: ACNABIN itself and/or the MoU partner that would deliver the work (CipherShield: PCI DSS QSA, CREST-listed cyber security; Brain Station 23: software). Add new MoU partners as new entries. 'implies_it': a match also makes the tender an IT tender (only for capabilities whose phrases are unambiguously IT).",
     "capabilities": [
@@ -555,7 +590,7 @@
         "partner": "Brain Station 23",
         "phrases": [
           "software (?:development|developer|engineering|customi[sz]ation|implementation|maintenance|support|upgrad\\w*|enhancement|solution|application|system|platform|integration)",
-          "(?:develop\\w*|design\\w*|build\\w*|implement\\w*|deploy\\w*|moderni[sz]\\w*|upgrad\\w*|re-?engineer\\w*|customi[sz]\\w*|maint\\w*)(?: and| &|,)? .{0,110}?(?:software|systems?|applications?|app|apps|portal|platform|website|web site|dashboard|solution|module)",
+          "(?:develop\\w*|design\\w*|build\\w*|implement\\w*|deploy\\w*|moderni[sz]\\w*|upgrad\\w*|re-?engineer\\w*|customi[sz]\\w*|maint\\w*)(?: and| &|,)? .{0,110}?(?:software|applications?|app|apps|portal|platform|website|web site|dashboard|(?:information|management|banking|digital|online|automated|automation|computeri[sz]ed|web[\\s-]?based|IT|ICT|MIS|ERP|HR|payroll|accounting) systems?)",
           "customi[sz]ed .{0,50}?(?:software|system|application|solution)",
           "web(?:site)? (?:development|design|redesign|application|portal|platform)",
           "web[\\s-]*based (?:system|software|application|platform|solution)",
@@ -587,5 +622,24 @@
         ]
       }
     ]
-  }
+  },
+  "_title_phrases_comment": "categories[].title_phrases are matched on the title only: words such as SOP or policy appear in the text of most notices (a waste collection van was Priority because GIZ's text says 'development policy').",
+  "_goods_works_comment": "A title about supplying, building or renting something is Priority only when the title itself names a service.",
+  "goods_works": [
+    "supply(?:ing)?(?: of|,| &| and)",
+    "suppl(?:y|ies) (?:&|and) installation",
+    "procurement of (?:goods|works|vehicles?|furniture)",
+    "construction",
+    "renovation",
+    "repair(?:ing|s)?",
+    "installation",
+    "commissioning",
+    "sub-?station",
+    "solar",
+    "photovoltaic",
+    "(?:vehicle|car|microbus|transport) (?:rental|hiring|hire)",
+    "rental services?",
+    "spare parts?",
+    "দরপত্র.{0,40}সরবরাহ"
+  ]
 }

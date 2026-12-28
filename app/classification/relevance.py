@@ -50,12 +50,14 @@ class RelevanceClassifier:
             {
                 "label": c["label"],
                 "phrases": [_compile(p) for p in c.get("phrases", [])],
+                "title_phrases": [_compile(p) for p in c.get("title_phrases", [])],
                 "document_phrases": [_compile(p) for p in c.get("document_phrases", [])],
             }
             for c in rules["categories"]
         ]
         self.exclusions = [_compile(p) for p in rules.get("exclusions", [])]
         self.priority_veto = [_compile(p) for p in rules.get("priority_veto", [])]
+        self.goods_works = [_compile(p) for p in rules.get("goods_works", [])]
 
     # ------------------------------------------------------------------ IFRS 9
     def ifrs9_matches(self, text: str) -> List[str]:
@@ -85,6 +87,7 @@ class RelevanceClassifier:
 
     def classify(self, title: str, description: str = "", document_text: str = "") -> Relevance:
         title = title or ""
+        title_text = self._strip_exclusions(title)
         listing_text = self._strip_exclusions(f"{title}\n{description or ''}")
         doc_text = self._strip_exclusions(document_text or "")
         result = Relevance()
@@ -101,6 +104,8 @@ class RelevanceClassifier:
                 hit = pattern.search(listing_text)
                 if hit:
                     break
+            if not hit:
+                hit = next((m for m in (p.search(title_text) for p in cat["title_phrases"]) if m), None)
             if not hit and doc_text:
                 for pattern in cat["document_phrases"]:
                     hit = pattern.search(doc_text)
@@ -111,6 +116,10 @@ class RelevanceClassifier:
                 result.matched_keywords.append(hit.group(0))
 
         vetoed = any(p.search(title) for p in self.priority_veto)
+        if not vetoed and not ifrs9_hits and any(p.search(title.replace("_", " ")) for p in self.goods_works):
+            # supply / construction / rental: a service word in the small print does not make it ACNABIN's work
+            vetoed = not any(p.search(title_text) for cat in self.categories
+                             for p in cat["phrases"] + cat["title_phrases"])
         result.is_priority = bool(result.categories) and not vetoed
         if vetoed:
             result.is_ifrs9 = False

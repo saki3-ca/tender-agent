@@ -76,6 +76,15 @@ def main() -> int:
     store = Store()
     if args.local:
         store.client = None
+    blocked = store.blocked_reason()
+    if blocked:
+        # Nothing can be read or stored, so nothing new can be recognised: say so plainly instead of crawling for nothing
+        logger.critical(f"The database refuses all requests: {blocked}")
+        if run_type != "bdjobs":        # BDJobs runs every 5 minutes; the other runs carry the warning
+            asyncio.run(Monitor(store, run_type=run_type).alerter.send_status(
+                "❌ Tender agent STOPPED: the Supabase database is blocked because its plan limit is used up. "
+                "No tender is being checked or alerted. Upgrade the Supabase plan, or wait for the monthly limit to reset."))
+        return 1
     if run_type == "office_pc" and args.office_pc:
         # The office PC task fires every 10 minutes; at night (19:00-09:00 Dhaka) it reads once an hour
         from datetime import datetime, timedelta, timezone
