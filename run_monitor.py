@@ -80,7 +80,7 @@ def main() -> int:
     if blocked:
         # Nothing can be read or stored, so nothing new can be recognised: say so plainly instead of crawling for nothing
         logger.critical(f"The database refuses all requests: {blocked}")
-        if run_type != "bdjobs":        # BDJobs runs every 5 minutes; the other runs carry the warning
+        if run_type != "bdjobs" and os.getenv("GITHUB_ACTIONS") == "true":   # BDJobs and the office PC run every 5-10 min
             asyncio.run(Monitor(store, run_type=run_type).alerter.send_status(
                 "❌ Tender agent STOPPED: the Supabase database is blocked because its plan limit is used up. "
                 "No tender is being checked or alerted. Upgrade the Supabase plan, or wait for the monthly limit to reset."))
