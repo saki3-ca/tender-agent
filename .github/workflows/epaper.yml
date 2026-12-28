@@ -53,8 +53,9 @@ jobs:
 
       - name: Read today's e-paper editions
         env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          # While the secret SUPABASE_BACKUP_KEY exists the backup database is used; delete that secret to go back to the main one.
+          SUPABASE_URL: ${{ secrets.SUPABASE_BACKUP_KEY && 'https://iquyfzgxgnxipxqrpsqk.supabase.co' || secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_BACKUP_KEY || secrets.SUPABASE_SERVICE_ROLE_KEY }}
           CRAWLER_CONTACT_EMAIL: ${{ secrets.CRAWLER_CONTACT_EMAIL || 'tenders@acnabin.com' }}
           RUN_TIME_BUDGET_MINUTES: "80"
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
