@@ -1,7 +1,7 @@
 // Supabase Dashboard Config
 window.ENV = {
-  SUPABASE_URL: "https://lhlklttxkchknbjplbvn.supabase.co",
-  SUPABASE_ANON_KEY: "sb_publishable_MpVRbNQCuLlXyU1czkf6aw_Jh1zt9mo"
+  SUPABASE_URL: "https://iquyfzgxgnxipxqrpsqk.supabase.co",
+  SUPABASE_ANON_KEY: "sb_publishable_c-XHcssxiRvT95ClWcNWwQ_JAqJekj3"
 };
 
 // Embedded inside the ACNABIN Task Tracker portal (iframe): lets the stylesheet hide the dashboard's own
